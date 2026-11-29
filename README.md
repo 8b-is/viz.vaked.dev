@@ -73,6 +73,8 @@ open index.html        # or just drag it onto any modern browser (Chrome/Edge be
 
 > Best in **Chrome/Edge/Brave** (WebGL2 + tab-audio + Web MIDI). Works in Firefox/Safari minus tab-capture & MIDI.
 
+- **DLP-Link Smart-Glass & Optical LoRA**: Press **`G`** (or visit `/#glass` / `/glass`) to launch the guided **4-Step Smart-Glass Setup**, `120 Hz` optical sync bullseye pad, `P` (`T/2 = 4166 us`) phase flip, dichoptic Blue/Amber stereo overlay, and optional live `8b-is/dyad-mapping` `:9120` `.dw64` bridge.
+
 ---
 
 ## 🌌 THE ARSENAL
