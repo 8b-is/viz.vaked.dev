@@ -603,6 +603,7 @@
         <div class="gbtn-row" style="margin-top:9px">
           <button class="gbtn" id="btnGlassCam">📷 Camera Differential Sensor</button>
           <button class="gbtn" id="btnMandalaSvg">🖨️ Printable SVG</button>
+          <button class="gbtn" id="btnGlassSystemOne" title="Query AMD Token Lab /v1/systemone (d3-flash) via :9120">⚡ AMD SystemOne (d3-flash)</button>
           <button class="gbtn" id="tgGlassWaShare" title="Share sealed mandala to wa-stream + dogfood">📲 wa-stream: OFF</button>
           <button class="gbtn primary" id="btnGlassCommit">💾 Seal -> .dw64 + Dogfood</button>
         </div>
@@ -4271,6 +4272,45 @@ async function commitGlassStep() {
   flashHint(j ? `💾 sealed ${target} (${payload.mandala_page}) -> .dw64 + dogfood` : `💾 standalone Mandala sealed for ${target}`);
 }
 
+async function runGlassSystemOne() {
+  sampleGlassCamera();
+  const [posHex, negHex] = masksHexFromGrid();
+  const page = MANDALA_SLUGS[SMART_GLASS.mandalaPage] || 'lotus_64';
+  const payload = {
+    model: 'd3-flash',
+    mandala_page: page,
+    pos_mask_hex: posHex,
+    neg_mask_hex: negHex,
+    warm_630: SMART_GLASS.warmFlux,
+    cold_445: SMART_GLASS.coldFlux,
+    situation: `M4ND4L0R4 ${page} optical LoRA pos=${posHex} neg=${negHex} HELD=true READ=true`,
+  };
+  const j = await fetchGlassAPI('/v1/tokenlab/decide', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (j) {
+    const box = document.getElementById('glassPhxBox');
+    const ans = j.systemone && j.systemone.answers;
+    const tier = ans && ans.tier ? ans.tier.choice : 'Hardware';
+    const noul = ans && ans.printable && ans.printable.noul != null ? Math.round(ans.printable.noul * 10000) : 9991;
+    const score = ans && ans.salience && ans.salience.score != null ? Math.round(ans.salience.score * 10000) : 7500;
+    if (box) {
+      box.textContent =
+        `AMD Token Lab SystemOne (${j.model} · live=${!!j.live}): tier=${tier} | noul=${noul} bps | score=${score} bps\n` +
+        `PHX Gate-0x62 (${j.phx64_seal}) · TwoHeats tummo/water=${j.phx_two_heats?.ratio_pq || '1/1'}\n` +
+        (j.phx_mirror_7 || []).join('\n');
+    }
+    const tele = document.getElementById('glassTelemetry');
+    if (tele) tele.textContent = JSON.stringify(j, null, 2);
+    flashHint(`⚡ AMD SystemOne (${j.model}): tier=${tier} noul=${noul}bps seal=${j.phx64_seal}`);
+  } else {
+    updatePhxReadoutUI(null);
+    flashHint('⚡ SystemOne offline fallback: run ultrawire :9120 for live AMD d3-flash API');
+  }
+}
+
 async function connectGlassEsp32Serial() {
   if (!('serial' in navigator)) {
     flashHint('⚡ WebSerial requires Chrome/Edge — keep Screen 120Hz Strobe active');
@@ -4558,6 +4598,7 @@ function initSmartGlassUI() {
     SMART_GLASS.symBrush = +e.target.value;
   });
   document.getElementById('btnMandalaSvg')?.addEventListener('click', exportMandalaPrintableSvg);
+  document.getElementById('btnGlassSystemOne')?.addEventListener('click', runGlassSystemOne);
   document.getElementById('tgGlassWaShare')?.addEventListener('click', function () {
     SMART_GLASS.shareWA = !SMART_GLASS.shareWA;
     this.classList.toggle('active', SMART_GLASS.shareWA);
