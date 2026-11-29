@@ -607,6 +607,13 @@
           <button class="gbtn" id="tgGlassWaShare" title="Share sealed mandala to wa-stream + dogfood">📲 wa-stream: OFF</button>
           <button class="gbtn primary" id="btnGlassCommit">💾 Seal -> .dw64 + Dogfood</button>
         </div>
+        <div class="gbtn-row" style="margin-top:7px">
+          <input id="cheetPromptIn" type="text" value="Give a 3-bullet cheat sheet on zero-float MEM|8 wave decay and Gate-0x62." style="flex:1;min-width:210px;background:#08101c;color:#e6fbff;border:1px solid #1e4b5f;border-radius:8px;padding:6px 10px;font-size:12px" />
+          <button class="gbtn" id="btnCheetAsk" title="Query cheet-api (:8888) + local Ollama + MEM|8 via :9120/v1/cheet/chat">🐆 Ask Cheet (Ollama)</button>
+          <button class="gbtn" id="btnCheetStatus" title="Check cheet-api (:8888), MEM|8 wave stats, and qwen3.6:latest">🩺 Cheet Status</button>
+          <button class="gbtn" id="btnTriadClock" title="Three-Clock Allan Δ² (Agent + Human ID1P + Sky Stars/Doppler) & PQTRN via :9120/v1/clock/triad" style="border-color:#00e5ff;color:#00e5ff">🕰️ Sky Δ² Clock + PQTRN</button>
+          <button class="gbtn" id="btnFokenSmol" title="54-Repo FOKEN × ZENO × VAKED Unity & SmolLM3 Playbook via :9120/v1/foken/status" style="border-color:#00e676;color:#00e676">🪙 FOKEN + Smol</button>
+        </div>
         <video id="glassCam" playsinline muted></video>
         <div id="glassCamReadout" class="audstat" style="margin-top:4px;color:#00f0ff">Selfie Eye-Band ROI: waiting for camera...</div>
         <canvas id="glassCamSample" width="64" height="32"></canvas>
@@ -4311,6 +4318,88 @@ async function runGlassSystemOne() {
   }
 }
 
+async function runCheetBridgeQuery(statusOnly) {
+  const box = document.getElementById('glassPhxBox');
+  const tele = document.getElementById('glassTelemetry');
+  if (statusOnly) {
+    const j = await fetchGlassAPI('/v1/cheet/status');
+    if (j) {
+      if (box) {
+        box.textContent = `Cheet-API (${j.cheet_url}) healthy=${!!j.cheet_healthy} · qwen3.6:latest ready=${!!j.qwen36_ready} · MEM|8 total=${j.mem8?.total ?? 0} vivid=${j.mem8?.vivid ?? 0}`;
+      }
+      if (tele) tele.textContent = JSON.stringify(j, null, 2);
+      flashHint(`🐆 Cheet healthy=${!!j.cheet_healthy} · qwen3.6=${!!j.qwen36_ready}`);
+    } else {
+      flashHint('🐆 Cheet status unreachable on :9120/v1/cheet/status');
+    }
+    return;
+  }
+  const msg = (document.getElementById('cheetPromptIn')?.value || '').trim();
+  if (!msg) return;
+  flashHint('🐆 Querying cheet-api + qwen3.6:latest...');
+  const j = await fetchGlassAPI('/v1/cheet/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: msg }),
+  });
+  if (j && j.ok) {
+    if (box) {
+      box.textContent = `Cheet (qwen3.6 · ${j.phx64_seal}): ${j.message}\n` + (j.phx_mirror_7 || []).join('\n');
+    }
+    if (tele) tele.textContent = JSON.stringify(j, null, 2);
+    flashHint(`🐆 Cheet sealed ${j.phx64_seal} (df=${j.telemetry_count})`);
+  } else {
+    flashHint('🐆 Cheet chat unavailable — start cheet-api :8888');
+  }
+}
+
+let lastTriadClickMs = 0;
+async function runTriadSkyClock() {
+  const now = Date.now();
+  const humanMs = lastTriadClickMs > 0 ? Math.max(100, Math.min(60000, now - lastTriadClickMs)) : 1440;
+  lastTriadClickMs = now;
+  const box = document.getElementById('glassPhxBox');
+  const tele = document.getElementById('glassTelemetry');
+  flashHint(`🕰️ Sampling Agent+Human(${humanMs}ms)+Sky Δ² Clock...`);
+  const j = await fetchGlassAPI(`/v1/clock/triad?human_ms=${humanMs}&preset=hue`);
+  if (j && j.ok) {
+    if (box) {
+      box.textContent =
+        `TRIAD Δ²=${j.diff_of_diff_allan_us}us (${j.diff_ratio_pq || 'rational'}) · ` +
+        `Agent=${j.c_agent_us}us Human(ID1P)=${j.c_human_us}us Sky=${j.c_sky_us}us\n` +
+        `Sky LST=${j.lst_mdeg}mdeg (${j.visible_stars ?? '-'}/8 stars) · Flight=${j.flight_callsign} (${j.vr_mm_s ?? 0}mm/s)\n` +
+        `PQTRN Buddy=${j.buddy_mode} PQRC=${j.pqrc_verdict} · Gate-0x62=${j.phx64_seal_hex} · XID=${j.xid_clean ? '+1 clean' : '-1 quarantined'}`;
+    }
+    if (tele) tele.textContent = JSON.stringify(j, null, 2);
+    flashHint(`🕰️ Δ²=${j.diff_of_diff_allan_us}us · ${j.flight_callsign} · PQRC=${j.pqrc_verdict}`);
+  } else {
+    flashHint('🕰️ Triad Sky Clock unreachable on :9120/v1/clock/triad');
+  }
+}
+
+async function runFokenSmolUnity() {
+  const box = document.getElementById('glassPhxBox');
+  const tele = document.getElementById('glassTelemetry');
+  flashHint('🪙 Auditing FOKEN x 8b-is Unity + SmolLM3 Playbook...');
+  const [f, s] = await Promise.all([
+    fetchGlassAPI('/v1/foken/status'),
+    fetchGlassAPI('/v1/smol/compass'),
+  ]);
+  if (f && f.ok && s && s.ok) {
+    if (box) {
+      box.textContent =
+        `FOKEN UNITY (${f.constellation_repos} repos · ${f.g8t_anchored_capsules} anchored / 2,234 g8t · 399,700 FKN): ` +
+        `saved=${f.fokens_saved ?? '-'} ratio=${f.savings_pq || '-'} · ZENO=${f.zeno_net_utility_pq || '-'}\n` +
+        `SMOL PLAYBOOK (209p): ${s.compass} · RNoPE=${s.rnope_ratio} docMask=${!!s.intra_doc_masking} ` +
+        `wdEmb=${s.wd_embeddings} · TPSeeds=${!!s.tp_seeds_distinct} · 10xPrefLR=${!!s.pref_lr_ten_x_ok} · agents.md=${s.illusion_trit}`;
+    }
+    if (tele) tele.textContent = JSON.stringify({ foken: f, smol: s }, null, 2);
+    flashHint(`🪙 ${f.constellation_repos} repos united · Gate-0x62=${f.phx64_seal_hex || 'go-fallback'}`);
+  } else {
+    flashHint('🪙 FOKEN/Smol unreachable on :9120');
+  }
+}
+
 async function connectGlassEsp32Serial() {
   if (!('serial' in navigator)) {
     flashHint('⚡ WebSerial requires Chrome/Edge — keep Screen 120Hz Strobe active');
@@ -4599,6 +4688,10 @@ function initSmartGlassUI() {
   });
   document.getElementById('btnMandalaSvg')?.addEventListener('click', exportMandalaPrintableSvg);
   document.getElementById('btnGlassSystemOne')?.addEventListener('click', runGlassSystemOne);
+  document.getElementById('btnCheetAsk')?.addEventListener('click', () => runCheetBridgeQuery(false));
+  document.getElementById('btnCheetStatus')?.addEventListener('click', () => runCheetBridgeQuery(true));
+  document.getElementById('btnTriadClock')?.addEventListener('click', runTriadSkyClock);
+  document.getElementById('btnFokenSmol')?.addEventListener('click', runFokenSmolUnity);
   document.getElementById('tgGlassWaShare')?.addEventListener('click', function () {
     SMART_GLASS.shareWA = !SMART_GLASS.shareWA;
     this.classList.toggle('active', SMART_GLASS.shareWA);
